@@ -22,7 +22,7 @@ If a needed operation doesn't exist, put its name, signature, and purpose on a w
 ## Direction, not a fixed roadmap
 
 1. **Define the world.** The three-state corridor in `environment.py` defines the legal actions and what happens after each one. We can check all six state–action pairs by hand.
-2. **Make a run inspectable.** The scripted episode runner in `episode.py` applies those same rules repeatedly and records each move. Known actions give us a known result before we introduce agents or randomness.
+2. **Make a run inspectable.** The runners in `episode.py` apply those same rules repeatedly and record each move. We can supply a script or let a rule choose each move.
 3. **Decide what a fair comparison means.** Before comparing agents, agree on the starting conditions, stopping rules, and what to measure. One candidate is how often each agent reaches the goal within the same move limit.
 4. **Establish a baseline, then compare.** Measure a simple agent first, then run the OODA agent under the same conditions. The corridor can help verify the setup; a result there alone doesn't establish which agent is better in general.
 
@@ -39,3 +39,13 @@ These are dependencies, not a required implementation order. For example, we can
 **Sketch and dependency:** The ordered actions suggest a loop that carries the current position forward. Each iteration calls `transition` to get the next position. Applying the world rule and respecting the stopping conditions are necessary; keeping the full trace is a choice that lets us diagnose individual moves. See `test_episode.py` for tests of those stopping conditions.
 
 **Measurement:** Count each applied action as one move, even when the position doesn't change. A run that ends without reaching the goal isn't better just because it used fewer moves. Give agents the same starting conditions and move limit, then compare success rates and moves to goal among successful runs.
+
+## Rule-driven episodes
+
+**Gap:** A script fixes the actions in advance. A decision rule needs to see the current position before choosing a move.
+
+**Data and contract:** `run_rule_episode(choose_action, move_limit)` takes a function from corridor position to `Action` and a nonnegative move limit. It asks for one action per move and returns the same result as the scripted runner. It never asks the rule for a move after reaching the goal or using up the move limit.
+
+**Examples:** A rule that always chooses `RIGHT` reaches the goal in two moves with a limit of two. With a limit of zero, the rule is never called.
+
+**Sketch and dependency:** Both runners use one loop for movement, stopping, and recording the trace. The difference is where the action comes from: the script supplies its next entry, while the rule receives the current position and selects an action. The world still decides where that action leads.
